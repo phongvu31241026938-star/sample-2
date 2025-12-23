@@ -870,9 +870,10 @@
 }
 
 .planner-time-label {
-    -fx-font-size: 11px;
-    -fx-text-fill: #57606A;
-    -fx-font-weight: 500;
+    -fx-font-size: 12px;
+    -fx-text-fill: #848D97;
+    -fx-font-weight: 600;
+    -fx-padding: 0 8px 0 0;
 }
 
 .planner-day-header {
