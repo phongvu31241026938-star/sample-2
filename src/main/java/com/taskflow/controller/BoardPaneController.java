@@ -87,5 +87,16 @@ public class BoardPaneController {
     @FXML
     private void handleClearSearch() {
         taskSearchField.clear();
+        if (mainController != null) {
+            mainController.filterBoardTasks("");
+        }
+    }
+    
+    @FXML
+    private void handleSearchInput() {
+        String searchText = taskSearchField.getText();
+        if (mainController != null) {
+            mainController.filterBoardTasks(searchText);
+        }
     }
 }

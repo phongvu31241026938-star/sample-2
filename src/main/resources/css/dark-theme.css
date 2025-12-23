@@ -211,20 +211,19 @@
 
 .task-card {
     -fx-background-color: #22272E;
-    -fx-background-radius: 12px;
-    -fx-padding: 16px;
+    -fx-background-radius: 10px;
+    -fx-padding: 14px;
     -fx-border-color: transparent;
     -fx-border-width: 0;
-    -fx-border-radius: 12px;
-    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.35), 6, 0.15, 0, 2);
+    -fx-border-radius: 10px;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.3), 4, 0.12, 0, 1.5);
     -fx-cursor: hand;
 }
 
 .task-card:hover {
     -fx-background-color: #2A2F36;
-    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.5), 12, 0.25, 0, 4);
-    -fx-scale-x: 1.01;
-    -fx-scale-y: 1.01;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.4), 8, 0.2, 0, 3);
+    -fx-translate-y: -2px;
 }
 
 .task-card.completed {
@@ -273,7 +272,9 @@
     -fx-font-size: 14px;
     -fx-font-weight: 600;
     -fx-text-fill: #E6EDF3;
-    -fx-padding: 6px 0;
+    -fx-padding: 6px 0 12px 0;
+    -fx-border-color: rgba(255, 255, 255, 0.08);
+    -fx-border-width: 0 0 1px 0;
 }
 
 /* Board Header Elements */
@@ -320,6 +321,7 @@
     -fx-background-color: transparent;
     -fx-border-color: transparent;
     -fx-spacing: 10px;
+    -fx-padding: 10px 0 0 0;
 }
 
 /* Inbox Specific Styles */
@@ -331,11 +333,13 @@
 .inbox-add-btn {
     -fx-background-color: #0969DA;
     -fx-text-fill: white;
-    -fx-background-radius: 8px;
-    -fx-padding: 10px 16px;
-    -fx-font-size: 18px;
-    -fx-font-weight: bold;
+    -fx-background-radius: 10px;
+    -fx-padding: 10px 14px;
+    -fx-font-size: 16px;
+    -fx-font-weight: 600;
     -fx-border-width: 0;
+    -fx-min-width: 44px;
+    -fx-cursor: hand;
 }
 
 .inbox-add-btn:hover {
@@ -715,15 +719,14 @@
     -fx-background-color: -tf-text;
 }
 
-/* DatePicker Popup Calendar - Enhanced */
+/* DatePicker Popup Calendar */
 .date-picker-popup {
     -fx-background-color: -tf-bg-elev-2;
-    -fx-border-color: -tf-border-strong;
+    -fx-border-color: -tf-border;
     -fx-border-width: 1px;
     -fx-background-radius: 12px;
     -fx-border-radius: 12px;
-    -fx-effect: dropshadow(gaussian, -tf-shadow-2, 18, 0.3, 0, 8);
-    -fx-padding: 4px;
+    -fx-effect: dropshadow(gaussian, -tf-shadow-2, 16, 0.25, 0, 6);
 }
 
 /* Calendar Grid Container */
@@ -827,6 +830,33 @@
     -fx-background-radius: 8px;
     -fx-padding: 8px 14px;
     -fx-border-width: 0;
+    -fx-min-width: 36px;
+    -fx-cursor: hand;
+}
+
+.planner-nav-btn:hover {
+    -fx-background-color: rgba(255, 255, 255, 0.14);
+    -fx-scale-x: 1.05;
+    -fx-scale-y: 1.05;
+}
+
+.planner-today-btn {
+    -fx-background-color: -tf-primary;
+    -fx-text-fill: white;
+    -fx-background-radius: 8px;
+    -fx-padding: 8px 16px;
+    -fx-font-weight: 600;
+    -fx-border-width: 0;
+    -fx-cursor: hand;
+}
+
+.planner-today-btn:hover {
+    -fx-background-color: -tf-primary-hover;
+}
+
+.planner-header .date-picker {
+    -fx-min-width: 160px;
+    -fx-pref-width: 200px;
 }
 
 /* Specific ScrollPane Instances inherit .pane-scroll */
@@ -871,10 +901,9 @@
 }
 
 .planner-time-label {
-    -fx-font-size: 12px;
-    -fx-text-fill: #848D97;
-    -fx-font-weight: 600;
-    -fx-padding: 0 8px 0 0;
+    -fx-font-size: 11px;
+    -fx-text-fill: #57606A;
+    -fx-font-weight: 500;
 }
 
 .planner-day-header {

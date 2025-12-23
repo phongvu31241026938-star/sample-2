@@ -33,6 +33,18 @@ public class LoginController {
     public void setAuthService(AuthService authService) {
         this.authService = authService;
     }
+    
+    /**
+     * Initialize method - setup Enter key handlers
+     */
+    @FXML
+    private void initialize() {
+        // Enter on username -> focus password
+        usernameField.setOnAction(e -> passwordField.requestFocus());
+        
+        // Enter on password -> login
+        passwordField.setOnAction(e -> handleLogin());
+    }
 
     @FXML
     private void handleLogin() {

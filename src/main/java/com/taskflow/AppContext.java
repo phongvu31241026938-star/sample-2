@@ -2,6 +2,7 @@ package com.taskflow;
 
 import com.taskflow.service.AuthService;
 import com.taskflow.service.BoardService;
+import com.taskflow.service.ChecklistService;
 import com.taskflow.service.ColumnService;
 import com.taskflow.service.RepeatService;
 import com.taskflow.service.TaskService;
@@ -18,6 +19,7 @@ public class AppContext {
     private final ColumnService columnService;
     private final TaskService taskService;
     private final RepeatService repeatService;
+    private final ChecklistService checklistService;
 
     private AppContext() {
         // Create all services once
@@ -26,6 +28,7 @@ public class AppContext {
         this.columnService = new ColumnService();
         this.taskService = new TaskService();
         this.repeatService = new RepeatService();
+        this.checklistService = new ChecklistService();
     }
 
     public static synchronized AppContext getInstance() {
@@ -53,5 +56,9 @@ public class AppContext {
     
     public RepeatService getRepeatService() {
         return repeatService;
+    }
+    
+    public ChecklistService getChecklistService() {
+        return checklistService;
     }
 }

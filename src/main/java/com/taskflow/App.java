@@ -86,6 +86,7 @@ public class App extends Application {
                     controller.setColumnService(ctx.getColumnService());
                     controller.setTaskService(ctx.getTaskService());
                     controller.setRepeatService(ctx.getRepeatService());
+                    controller.setChecklistService(ctx.getChecklistService());
                     // DO NOT call setUser here - @FXML fields not injected yet
                     return controller;
                 }

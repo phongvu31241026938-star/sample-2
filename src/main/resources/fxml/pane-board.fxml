@@ -20,6 +20,8 @@
             <Label fx:id="boardNameLabel" text="No Board" styleClass="label" style="-fx-font-size: 15px; -fx-font-weight: 600; -fx-text-fill: white; -fx-background-color: #579DFF; -fx-padding: 6 12 6 12; -fx-background-radius: 8;"/>
             <Button text="+ Board" onAction="#handleNewBoard" styleClass="board-action-btn"/>
             <Button text="Xóa" onAction="#handleDeleteBoard" styleClass="board-action-btn-danger"/>
+            <Region HBox.hgrow="ALWAYS"/>
+            <TextField fx:id="taskSearchField" promptText="🔍 Tìm task..." prefWidth="200" onKeyReleased="#handleSearchInput"/>
         </HBox>
         
         <Separator/>

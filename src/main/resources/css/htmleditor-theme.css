@@ -1,0 +1,151 @@
+/* ===== MODERN HTMLEDITOR THEME ===== */
+/* Inspired by Notion, Linear, GitHub - Clean & Professional */
+
+/* Main HTMLEditor Container */
+.html-editor {
+    -fx-background-color: white;
+    -fx-background-radius: 8px;
+    -fx-effect: dropshadow(gaussian, rgba(9, 105, 218, 0.08), 12, 0, 0, 2);
+    -fx-border-color: rgba(9, 105, 218, 0.12);
+    -fx-border-radius: 8px;
+    -fx-border-width: 1px;
+}
+
+/* Toolbar Background */
+.html-editor .tool-bar {
+    -fx-background-color: linear-gradient(to bottom, #f8f9fb 0%, #f3f4f6 100%);
+    -fx-background-radius: 8px 8px 0 0;
+    -fx-border-color: rgba(9, 105, 218, 0.08);
+    -fx-border-width: 0 0 1 0;
+    -fx-padding: 8 12;
+}
+
+/* Toolbar Buttons */
+.html-editor .button {
+    -fx-background-color: transparent;
+    -fx-background-radius: 6px;
+    -fx-padding: 6 10;
+    -fx-text-fill: #1f2937;
+    -fx-font-size: 13px;
+    -fx-cursor: hand;
+}
+
+.html-editor .button:hover {
+    -fx-background-color: rgba(9, 105, 218, 0.08);
+}
+
+.html-editor .button:pressed {
+    -fx-background-color: rgba(9, 105, 218, 0.15);
+}
+
+/* Active/Selected Button */
+.html-editor .button:armed,
+.html-editor .toggle-button:selected {
+    -fx-background-color: #0969DA;
+    -fx-text-fill: white;
+}
+
+/* ComboBox in Toolbar (Font, Size) */
+.html-editor .combo-box {
+    -fx-background-color: white;
+    -fx-background-radius: 6px;
+    -fx-border-color: rgba(9, 105, 218, 0.2);
+    -fx-border-radius: 6px;
+    -fx-border-width: 1px;
+    -fx-padding: 4 8;
+}
+
+.html-editor .combo-box:hover {
+    -fx-border-color: #0969DA;
+}
+
+.html-editor .combo-box:focused {
+    -fx-border-color: #0969DA;
+    -fx-effect: dropshadow(gaussian, rgba(9, 105, 218, 0.3), 4, 0, 0, 0);
+}
+
+/* ComboBox Arrow */
+.html-editor .combo-box .arrow-button {
+    -fx-background-color: transparent;
+}
+
+.html-editor .combo-box .arrow {
+    -fx-background-color: #6b7280;
+}
+
+/* Color Picker */
+.html-editor .color-picker {
+    -fx-background-color: white;
+    -fx-background-radius: 6px;
+    -fx-border-color: rgba(9, 105, 218, 0.2);
+    -fx-border-radius: 6px;
+    -fx-border-width: 1px;
+}
+
+.html-editor .color-picker:hover {
+    -fx-border-color: #0969DA;
+}
+
+/* Separator between button groups */
+.html-editor .separator {
+    -fx-background-color: rgba(9, 105, 218, 0.12);
+    -fx-padding: 0 6;
+}
+
+/* Web View (Editor Area) */
+.html-editor .web-view {
+    -fx-background-color: white;
+    -fx-background-radius: 0 0 8px 8px;
+    -fx-font-family: "Segoe UI", "Roboto", "Inter", -apple-system, system-ui, sans-serif;
+    -fx-font-size: 14px;
+    -fx-text-fill: #1f2937;
+    -fx-padding: 16;
+}
+
+/* Scrollbars */
+.html-editor .scroll-bar {
+    -fx-background-color: transparent;
+}
+
+.html-editor .scroll-bar .thumb {
+    -fx-background-color: rgba(9, 105, 218, 0.2);
+    -fx-background-radius: 4px;
+}
+
+.html-editor .scroll-bar .thumb:hover {
+    -fx-background-color: rgba(9, 105, 218, 0.4);
+}
+
+.html-editor .scroll-bar .track {
+    -fx-background-color: transparent;
+}
+
+/* Focus State */
+.html-editor:focused {
+    -fx-border-color: #0969DA;
+    -fx-effect: dropshadow(gaussian, rgba(9, 105, 218, 0.2), 16, 0, 0, 2);
+}
+
+/* Toggle Toolbar Button (Custom) */
+.toggle-toolbar-btn {
+    -fx-background-color: linear-gradient(to bottom, #0969DA 0%, #0550AE 100%);
+    -fx-text-fill: white;
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+    -fx-background-radius: 6px;
+    -fx-padding: 6 12;
+    -fx-cursor: hand;
+    -fx-effect: dropshadow(gaussian, rgba(9, 105, 218, 0.3), 8, 0, 0, 2);
+}
+
+.toggle-toolbar-btn:hover {
+    -fx-background-color: linear-gradient(to bottom, #1F6FEB 0%, #0969DA 100%);
+    -fx-effect: dropshadow(gaussian, rgba(9, 105, 218, 0.4), 10, 0, 0, 3);
+    -fx-scale-x: 1.05;
+    -fx-scale-y: 1.05;
+}
+
+.toggle-toolbar-btn:pressed {
+    -fx-background-color: #0550AE;
+    -fx-effect: dropshadow(gaussian, rgba(9, 105, 218, 0.2), 4, 0, 0, 1);
+}

@@ -1,11 +1,13 @@
 package com.taskflow.controller;
 
 import com.taskflow.model.Board;
+import com.taskflow.model.ChecklistItem;
 import com.taskflow.model.Column;
 import com.taskflow.model.RepeatType;
 import com.taskflow.model.Task;
 import com.taskflow.model.User;
 import com.taskflow.service.BoardService;
+import com.taskflow.service.ChecklistService;
 import com.taskflow.service.ColumnService;
 import com.taskflow.service.RepeatService;
 import com.taskflow.service.TaskService;
@@ -19,6 +21,7 @@ import javafx.scene.Scene;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.control.*;
+import javafx.scene.web.HTMLEditor;
 import javafx.scene.input.ClipboardContent;
 import javafx.scene.input.Dragboard;
 import javafx.scene.input.TransferMode;
@@ -28,6 +31,7 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.scene.layout.GridPane;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Rectangle;
 import javafx.scene.text.Font;
@@ -53,6 +57,7 @@ public class MainController {
     private ColumnService columnService;
     private TaskService taskService;
     private RepeatService repeatService;
+    private ChecklistService checklistService;
     
     // State store
     private final AppStateStore appState = AppStateStore.getInstance();
@@ -128,6 +133,10 @@ public class MainController {
     
     public void setRepeatService(RepeatService repeatService) {
         this.repeatService = repeatService;
+    }
+    
+    public void setChecklistService(ChecklistService checklistService) {
+        this.checklistService = checklistService;
     }
     
     public void setUser(User user) {
@@ -669,6 +678,21 @@ public class MainController {
                     hour == 0 ? 12 : (hour > 12 ? hour - 12 : hour),
                     hour < 12 ? "am" : "pm");
                 gc.fillText(hourLabel, 5, y + 12);
+                
+                // Draw 30-minute line (lighter, dashed)
+                if (hour < HOURS) {
+                    double halfHourY = y + (HOUR_HEIGHT / 2);
+                    gc.setStroke(Color.rgb(220, 220, 220)); // Very light gray
+                    gc.setLineDashes(3, 3); // Dashed line
+                    gc.strokeLine(0, halfHourY, columnWidth * daysToShow, halfHourY);
+                    gc.setLineDashes(null); // Reset to solid
+                    gc.setStroke(Color.LIGHTGRAY);
+                    
+                    // Optional: Add small 30-minute label
+                    gc.setFill(Color.rgb(180, 180, 180));
+                    gc.setFont(Font.font(8));
+                    gc.fillText(":30", 5, halfHourY + 10);
+                }
             }
         }
     }
@@ -771,11 +795,14 @@ public class MainController {
         block.setMaxSize(width, height);
         
         // Different color for repeating tasks
-        String backgroundColor = "#4A90E2";
-        String borderColor = "#2E5C8A";
+        final String backgroundColor;
+        final String borderColor;
         if (task.getRepeatType() != null && task.getRepeatType() != RepeatType.NONE) {
             backgroundColor = "#9B59B6"; // Purple for repeating tasks
             borderColor = "#6C3483";
+        } else {
+            backgroundColor = "#4A90E2";
+            borderColor = "#2E5C8A";
         }
         
         block.setStyle("-fx-background-color: " + backgroundColor + "; -fx-background-radius: 4; -fx-padding: 4; " +
@@ -803,12 +830,45 @@ public class MainController {
         
         block.getChildren().addAll(titleLabel, timeLabel);
         
-        // Double-click to edit
+        // Click to edit (single click for better UX)
         block.setOnMouseClicked(e -> {
-            if (e.getClickCount() == 2) {
-                System.out.println("Double-clicked task: " + task.getTitle());
-                // TODO: Show task edit dialog
+            if (e.getClickCount() == 1 && e.isStillSincePress()) {
+                // Single click to edit
+                showTaskEditDialog(task);
             }
+        });
+        
+        // Add hover effect
+        block.setOnMouseEntered(e -> {
+            block.setStyle("-fx-background-color: " + borderColor + "; -fx-background-radius: 4; -fx-padding: 4; " +
+                          "-fx-border-color: white; -fx-border-width: 2; -fx-border-radius: 4; -fx-cursor: hand;");
+        });
+        
+        block.setOnMouseExited(e -> {
+            block.setStyle("-fx-background-color: " + backgroundColor + "; -fx-background-radius: 4; -fx-padding: 4; " +
+                          "-fx-border-color: " + borderColor + "; -fx-border-width: 1; -fx-border-radius: 4;");
+        });
+        
+        // Enable dragging task blocks within planner
+        block.setOnDragDetected(e -> {
+            // Only start drag on the main block area, not on resize handle
+            if (e.getTarget() instanceof Region && ((Region) e.getTarget()).getStyle().contains("s-resize")) {
+                return; // Don't drag if clicking resize handle
+            }
+            
+            Dragboard db = block.startDragAndDrop(TransferMode.MOVE);
+            ClipboardContent content = new ClipboardContent();
+            content.putString("PLANNER_TASK:" + task.getId());
+            db.setContent(content);
+            
+            // Visual feedback
+            block.setOpacity(0.5);
+            e.consume();
+        });
+        
+        block.setOnDragDone(e -> {
+            block.setOpacity(1.0);
+            e.consume();
         });
         
         // Add spacer to push everything to top
@@ -896,7 +956,17 @@ public class MainController {
             
             if (db.hasString()) {
                 try {
-                    Integer taskId = Integer.valueOf(db.getString());
+                    String dragData = db.getString();
+                    Integer taskId;
+                    boolean isPlannerTask = dragData.startsWith("PLANNER_TASK:");
+                    
+                    if (isPlannerTask) {
+                        // Dragging within planner
+                        taskId = Integer.valueOf(dragData.substring("PLANNER_TASK:".length()));
+                    } else {
+                        // Dragging from inbox
+                        taskId = Integer.valueOf(dragData);
+                    }
                     
                     // Calculate drop position
                     double x = event.getX();
@@ -911,14 +981,19 @@ public class MainController {
                     if (startDate == null) startDate = LocalDate.now();
                     LocalDate targetDate = startDate.plusDays(dayIndex);
                     
-                    // Calculate hour
-                    int hour = (int) (y / HOUR_HEIGHT);
+                    // Calculate time with minute precision
+                    double hoursFraction = y / HOUR_HEIGHT;
+                    int hour = (int) hoursFraction;
+                    int minute = (int) ((hoursFraction - hour) * 60);
+                    
                     if (hour < 0) hour = 0;
                     if (hour >= HOURS) hour = HOURS - 1;
+                    if (minute < 0) minute = 0;
+                    if (minute > 59) minute = 59;
                     
-                    LocalTime targetTime = LocalTime.of(hour, 0);
+                    LocalTime targetTime = LocalTime.of(hour, minute);
                     
-                    // Schedule task
+                    // Schedule or reschedule task
                     taskService.scheduleTask(taskId, targetDate, targetTime);
                     
                     // Refresh
@@ -1028,12 +1103,69 @@ public class MainController {
         }
     }
     
+    /**
+     * Filter board tasks by search text
+     */
+    public void filterBoardTasks(String searchText) {
+        if (columnsContainer == null) return;
+        
+        String lowerSearch = (searchText == null) ? "" : searchText.toLowerCase().trim();
+        
+        // Iterate through all column VBoxes
+        for (javafx.scene.Node node : columnsContainer.getChildren()) {
+            if (node instanceof VBox) {
+                VBox columnBox = (VBox) node;
+                
+                // Find the ListView in this column
+                for (javafx.scene.Node child : columnBox.getChildren()) {
+                    if (child instanceof ListView) {
+                        @SuppressWarnings("unchecked")
+                        ListView<Task> tasksList = (ListView<Task>) child;
+                        
+                        // Get column ID from first task or from user data
+                        if (tasksList.getItems().isEmpty() && lowerSearch.isEmpty()) {
+                            continue;
+                        }
+                        
+                        // Reload all tasks for this column
+                        Object userData = columnBox.getUserData();
+                        if (userData instanceof Column) {
+                            Column column = (Column) userData;
+                            try {
+                                List<Task> allTasks = taskService.getColumnTasks(column.getId());
+                                
+                                if (lowerSearch.isEmpty()) {
+                                    // No filter - show all
+                                    tasksList.getItems().setAll(allTasks);
+                                } else {
+                                    // Filter by search text
+                                    List<Task> filteredTasks = allTasks.stream()
+                                        .filter(task -> {
+                                            String title = task.getTitle().toLowerCase();
+                                            String desc = task.getDescription() != null ? task.getDescription().toLowerCase() : "";
+                                            return title.contains(lowerSearch) || desc.contains(lowerSearch);
+                                        })
+                                        .collect(java.util.stream.Collectors.toList());
+                                    
+                                    tasksList.getItems().setAll(filteredTasks);
+                                }
+                            } catch (Exception e) {
+                                System.err.println("Error filtering tasks: " + e.getMessage());
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    
     private VBox createColumnUI(Column column) {
         VBox columnBox = new VBox(10);
         columnBox.setPrefWidth(280);
         columnBox.setMinWidth(280);
         columnBox.setMaxWidth(280);
         columnBox.getStyleClass().add("column-container");
+        columnBox.setUserData(column); // Store column reference for filtering
         
         // Header with title and menu
         HBox header = new HBox(10);
@@ -1090,11 +1222,24 @@ public class MainController {
                 super.updateItem(task, empty);
                 if (empty || task == null) {
                     setGraphic(null);
+                    setContextMenu(null);
                 } else {
                     titleLabel.setText(task.getTitle());
                     titleLabel.setStyle("-fx-text-fill: #B6C2CF;");
                     setStyle("-fx-background-color: #22272E; -fx-background-radius: 8px; -fx-padding: 8px;");
                     setGraphic(container);
+                    
+                    // Create context menu for right-click
+                    ContextMenu contextMenu = new ContextMenu();
+                    
+                    MenuItem editItem = new MenuItem("✏️ Sửa task");
+                    editItem.setOnAction(e -> showTaskEditDialog(task));
+                    
+                    MenuItem deleteItem = new MenuItem("🗑️ Xóa task");
+                    deleteItem.setOnAction(e -> handleDeleteTask(task));
+                    
+                    contextMenu.getItems().addAll(editItem, deleteItem);
+                    setContextMenu(contextMenu);
                 }
             }
         });
@@ -1423,6 +1568,31 @@ public class MainController {
     }
     
     /**
+     * Handle deleting a task with confirmation
+     */
+    private void handleDeleteTask(Task task) {
+        Alert confirm = new Alert(Alert.AlertType.CONFIRMATION);
+        confirm.setTitle("Xác nhận xóa");
+        confirm.setHeaderText("Bạn có chắc muốn xóa task này?");
+        confirm.setContentText(task.getTitle());
+        
+        confirm.showAndWait().ifPresent(response -> {
+            if (response == ButtonType.OK) {
+                try {
+                    taskService.deleteTask(task.getId());
+                    appState.refreshInbox();
+                    appState.refreshPlanner();
+                    appState.refreshBoard();
+                    loadBoardColumns();
+                    showInfo("Đã xóa task: " + task.getTitle());
+                } catch (Exception ex) {
+                    showError("Lỗi xóa task: " + ex.getMessage());
+                }
+            }
+        });
+    }
+    
+    /**
      * Show dialog to edit task time and repeat settings
      */
     private void showTaskEditDialog(Task task) {
@@ -1436,6 +1606,97 @@ public class MainController {
         grid.setHgap(10);
         grid.setVgap(10);
         grid.setPadding(new Insets(20, 150, 10, 10));
+        
+        // Set column constraints to allow column 1 to grow
+        javafx.scene.layout.ColumnConstraints col1 = new javafx.scene.layout.ColumnConstraints();
+        col1.setHgrow(javafx.scene.layout.Priority.NEVER);
+        col1.setMinWidth(javafx.scene.layout.Region.USE_PREF_SIZE);
+        
+        javafx.scene.layout.ColumnConstraints col2 = new javafx.scene.layout.ColumnConstraints();
+        col2.setHgrow(javafx.scene.layout.Priority.ALWAYS);
+        col2.setMinWidth(100);
+        
+        grid.getColumnConstraints().addAll(col1, col2);
+        
+        // Title field
+        TextField titleField = new TextField(task.getTitle());
+        titleField.setPromptText("Nhập tiêu đề task...");
+        
+        // Description HTMLEditor with modern blue theme
+        HTMLEditor descEditor = new HTMLEditor();
+        descEditor.setPrefHeight(200);
+        
+        // Apply custom CSS theme
+        try {
+            String cssPath = getClass().getResource("/css/htmleditor-theme.css").toExternalForm();
+            descEditor.getStylesheets().add(cssPath);
+        } catch (Exception ex) {
+            System.err.println("Could not load HTMLEditor theme: " + ex.getMessage());
+        }
+        
+        if (task.getDescription() != null && !task.getDescription().isEmpty()) {
+            descEditor.setHtmlText(task.getDescription());
+        } else {
+            descEditor.setHtmlText("");
+        }
+        
+        // Create toggle button for toolbar (floating, always visible)
+        Button toggleToolbarBtn = new Button("▼");
+        toggleToolbarBtn.getStyleClass().add("toggle-toolbar-btn");
+        toggleToolbarBtn.setStyle(
+            "-fx-font-size: 16px; " +
+            "-fx-padding: 6 10; " +
+            "-fx-background-color: linear-gradient(to bottom, #0969DA 0%, #0550AE 100%); " +
+            "-fx-text-fill: white; " +
+            "-fx-border-radius: 6; " +
+            "-fx-background-radius: 6; " +
+            "-fx-cursor: hand; " +
+            "-fx-font-weight: bold; " +
+            "-fx-effect: dropshadow(gaussian, rgba(9, 105, 218, 0.3), 8, 0, 0, 2);"
+        );
+        
+        // Wrapper to keep toggle button always visible
+        StackPane editorStack = new StackPane();
+        editorStack.getChildren().add(descEditor);
+        
+        // Position toggle button at top-left corner
+        HBox toggleBox = new HBox();
+        toggleBox.getChildren().add(toggleToolbarBtn);
+        toggleBox.setAlignment(javafx.geometry.Pos.TOP_LEFT);
+        toggleBox.setPickOnBounds(false); // Allow clicks to pass through
+        toggleBox.setPadding(new Insets(5, 0, 0, 5));
+        editorStack.getChildren().add(toggleBox);
+        
+        // State tracker for toolbar visibility
+        final boolean[] toolbarVisible = {true};
+        
+        // Setup toggle action after HTMLEditor is rendered
+        Platform.runLater(() -> {
+            if (descEditor.getChildrenUnmodifiable().size() > 0) {
+                javafx.scene.Node toolbarNode = descEditor.getChildrenUnmodifiable().get(0);
+                
+                if (toolbarNode instanceof GridPane) {
+                    final GridPane toolbar = (GridPane) toolbarNode;
+                    
+                    toggleToolbarBtn.setOnAction(e -> {
+                        if (toolbarVisible[0]) {
+                            // Hide toolbar only (keep editor and toggle button visible)
+                            toolbar.setVisible(false);
+                            toolbar.setManaged(false);
+                            toggleToolbarBtn.setText("▶");
+                            descEditor.setPrefHeight(150);
+                        } else {
+                            // Show toolbar
+                            toolbar.setVisible(true);
+                            toolbar.setManaged(true);
+                            toggleToolbarBtn.setText("▼");
+                            descEditor.setPrefHeight(200);
+                        }
+                        toolbarVisible[0] = !toolbarVisible[0];
+                    });
+                }
+            }
+        });
         
         DatePicker datePicker = new DatePicker(task.getDueDate());
         TextField timeField = new TextField();
@@ -1530,13 +1791,470 @@ public class MainController {
         grid.add(daysOfWeekBox, 1, row++);
         grid.add(new Label("Kết thúc lặp:"), 0, row);
         grid.add(repeatEndDatePicker, 1, row++);
+        grid.add(new Label("Tiêu đề:"), 0, row);
+        grid.add(titleField, 1, row++);
         
-        dialog.getDialogPane().setContent(grid);
+        // ===== DESCRIPTION SECTION (outside GridPane for full width) =====
+        Label descLabel = new Label("Mô tả:");
+        descLabel.setStyle("-fx-font-size: 13px; -fx-padding: 10 0 5 10;");
+        
+        // ===== CHECKLIST SECTION =====
+        // Label will be added separately for full-width layout
+        Label checklistLabel = new Label("Checklist:");
+        checklistLabel.setStyle("-fx-font-size: 13px; -fx-padding: 0 0 5 10;");
+        
+        // Checklist items container with table-like styling
+        VBox checklistContainer = new VBox(0);
+        checklistContainer.setStyle(
+            "-fx-background-color: #e3f2fd; " +
+            "-fx-border-color: #0969DA; " +
+            "-fx-border-width: 1; " +
+            "-fx-border-radius: 6; " +
+            "-fx-background-radius: 6;"
+        );
+        checklistContainer.setMinHeight(100);
+        checklistContainer.setMaxHeight(300);
+        checklistContainer.setMaxWidth(Double.MAX_VALUE);
+        GridPane.setHgrow(checklistContainer, javafx.scene.layout.Priority.ALWAYS);
+        
+        // Show/Hide completed toggle
+        HBox headerBox = new HBox(8);
+        headerBox.setPadding(new Insets(8, 12, 8, 12));
+        headerBox.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+        headerBox.setStyle("-fx-background-color: #bbdefb; -fx-border-color: #0969DA; -fx-border-width: 0 0 1 0;");
+        
+        Label progressLabel = new Label();
+        progressLabel.setStyle("-fx-font-size: 12px; -fx-text-fill: #0969DA; -fx-font-weight: bold;");
+        
+        // Spacer to push button to the right
+        Region spacer = new Region();
+        HBox.setHgrow(spacer, javafx.scene.layout.Priority.ALWAYS);
+        
+        // ScrollPane for checklist items (declare early for toggle button access)
+        ScrollPane checklistScroll = new ScrollPane();
+        checklistScroll.setStyle("-fx-background-color: transparent; -fx-background: transparent;");
+        checklistScroll.setFitToWidth(true);
+        checklistScroll.setVbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
+        checklistScroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+        
+        VBox itemsBox = new VBox(0);
+        itemsBox.setStyle("-fx-background-color: #e3f2fd;");
+        
+        // Toggle button for hide/show completed
+        Button toggleCompletedBtn = new Button("Ẩn đã hoàn thành");
+        toggleCompletedBtn.setStyle(
+            "-fx-background-color: #e3f2fd; " +
+            "-fx-text-fill: #0969DA; " +
+            "-fx-font-size: 11px; " +
+            "-fx-font-weight: 600; " +
+            "-fx-cursor: hand; " +
+            "-fx-padding: 4 12 4 12; " +
+            "-fx-border-radius: 4; " +
+            "-fx-background-radius: 4; " +
+            "-fx-border-color: #0969DA; " +
+            "-fx-border-width: 1;"
+        );
+        
+        final boolean[] hideCompleted = {false}; // State tracker
+        
+        toggleCompletedBtn.setOnAction(e -> {
+            hideCompleted[0] = !hideCompleted[0];
+            if (hideCompleted[0]) {
+                toggleCompletedBtn.setText("Hiện đã hoàn thành");
+                toggleCompletedBtn.setStyle(
+                    "-fx-background-color: #0969DA; " +
+                    "-fx-text-fill: white; " +
+                    "-fx-font-size: 11px; " +
+                    "-fx-font-weight: 600; " +
+                    "-fx-cursor: hand; " +
+                    "-fx-padding: 4 12 4 12; " +
+                    "-fx-border-radius: 4; " +
+                    "-fx-background-radius: 4; " +
+                    "-fx-border-color: #0969DA; " +
+                    "-fx-border-width: 1;"
+                );
+            } else {
+                toggleCompletedBtn.setText("Ẩn đã hoàn thành");
+                toggleCompletedBtn.setStyle(
+                    "-fx-background-color: #e3f2fd; " +
+                    "-fx-text-fill: #0969DA; " +
+                    "-fx-font-size: 11px; " +
+                    "-fx-font-weight: 600; " +
+                    "-fx-cursor: hand; " +
+                    "-fx-padding: 4 12 4 12; " +
+                    "-fx-border-radius: 4; " +
+                    "-fx-background-radius: 4; " +
+                    "-fx-border-color: #0969DA; " +
+                    "-fx-border-width: 1;"
+                );
+            }
+            
+            // Toggle visibility
+            for (javafx.scene.Node node : itemsBox.getChildren()) {
+                if (node instanceof HBox) {
+                    HBox box = (HBox) node;
+                    ChecklistItem item = (ChecklistItem) box.getUserData();
+                    if (item != null && item.isCompleted()) {
+                        box.setVisible(!hideCompleted[0]);
+                        box.setManaged(!hideCompleted[0]);
+                    }
+                }
+            }
+        });
+        
+        headerBox.getChildren().addAll(progressLabel, spacer, toggleCompletedBtn);
+        checklistContainer.getChildren().add(headerBox);
+        
+        // Load existing checklist items
+        List<ChecklistItem> checklistItems = new ArrayList<>();
+        try {
+            if (task.getId() != null) {
+                checklistItems.addAll(checklistService.getItemsByTaskId(task.getId()));
+            }
+        } catch (Exception e) {
+            System.err.println("Error loading checklist: " + e.getMessage());
+        }
+        
+        // Update progress label
+        Runnable updateProgress = () -> {
+            long completed = checklistItems.stream().filter(ChecklistItem::isCompleted).count();
+            int total = checklistItems.size();
+            progressLabel.setText(String.format("%d/%d hoàn thành", completed, total));
+        };
+        updateProgress.run();
+        
+        // Display checklist items
+        for (int i = 0; i < checklistItems.size(); i++) {
+            ChecklistItem item = checklistItems.get(i);
+            HBox itemBox = new HBox(12); // Increased spacing
+            itemBox.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+            itemBox.setPadding(new Insets(8, 12, 8, 12));
+            itemBox.setStyle(
+                "-fx-background-color: #e3f2fd; " +
+                "-fx-border-color: #bbdefb; " +
+                "-fx-border-width: 0 0 1 0;"
+            );
+            
+            // Store completed state for hide/show
+            itemBox.setUserData(item);
+            
+            // Hover effect
+            itemBox.setOnMouseEntered(e -> itemBox.setStyle(
+                "-fx-background-color: #bbdefb; " +
+                "-fx-border-color: #90caf9; " +
+                "-fx-border-width: 0 0 1 0;"
+            ));
+            itemBox.setOnMouseExited(e -> itemBox.setStyle(
+                "-fx-background-color: #e3f2fd; " +
+                "-fx-border-color: #bbdefb; " +
+                "-fx-border-width: 0 0 1 0;"
+            ));
+            
+            CheckBox checkbox = new CheckBox(item.getTitle());
+            checkbox.setSelected(item.isCompleted());
+            checkbox.setStyle("-fx-font-size: 13px; -fx-text-fill: #000000;");
+            checkbox.setMaxWidth(Double.MAX_VALUE);
+            HBox.setHgrow(checkbox, javafx.scene.layout.Priority.ALWAYS);
+            
+            if (item.isCompleted()) {
+                checkbox.setStyle("-fx-font-size: 13px; -fx-text-fill: #000000; -fx-strikethrough: true;");
+            }
+            
+            // Update on change
+            checkbox.selectedProperty().addListener((obs, wasSelected, isNowSelected) -> {
+                try {
+                    item.setCompleted(isNowSelected);
+                    if (task.getId() != null) {
+                        checklistService.updateItem(item);
+                    }
+                    if (isNowSelected) {
+                        checkbox.setStyle("-fx-font-size: 13px; -fx-text-fill: #000000; -fx-strikethrough: true;");
+                    } else {
+                        checkbox.setStyle("-fx-font-size: 13px; -fx-text-fill: #000000;");
+                    }
+                    updateProgress.run();
+                } catch (Exception ex) {
+                    System.err.println("Error updating checklist item: " + ex.getMessage());
+                }
+            });
+            
+            // Delete button with × symbol  
+            Button deleteBtn = new Button("×");
+            deleteBtn.setStyle(
+                "-fx-background-color: transparent; " +
+                "-fx-text-fill: #d32f2f; " +
+                "-fx-font-size: 24px; " +
+                "-fx-font-weight: normal; " +
+                "-fx-cursor: hand; " +
+                "-fx-padding: 0; " +
+                "-fx-min-width: 30px; " +
+                "-fx-pref-width: 30px; " +
+                "-fx-min-height: 30px; " +
+                "-fx-pref-height: 30px;"
+            );
+            deleteBtn.setOnMouseEntered(e -> deleteBtn.setStyle(
+                "-fx-background-color: #ffcdd2; " +
+                "-fx-text-fill: #b71c1c; " +
+                "-fx-font-size: 24px; " +
+                "-fx-font-weight: normal; " +
+                "-fx-cursor: hand; " +
+                "-fx-padding: 0; " +
+                "-fx-min-width: 30px; " +
+                "-fx-pref-width: 30px; " +
+                "-fx-min-height: 30px; " +
+                "-fx-pref-height: 30px; " +
+                "-fx-border-radius: 4; " +
+                "-fx-background-radius: 4;"
+            ));
+            deleteBtn.setOnMouseExited(e -> deleteBtn.setStyle(
+                "-fx-background-color: transparent; " +
+                "-fx-text-fill: #d32f2f; " +
+                "-fx-font-size: 24px; " +
+                "-fx-font-weight: normal; " +
+                "-fx-cursor: hand; " +
+                "-fx-padding: 0; " +
+                "-fx-min-width: 30px; " +
+                "-fx-pref-width: 30px; " +
+                "-fx-min-height: 30px; " +
+                "-fx-pref-height: 30px;"
+            ));
+            deleteBtn.setOnAction(e -> {
+                try {
+                    if (task.getId() != null) {
+                        checklistService.deleteItem(item.getId());
+                    }
+                    itemsBox.getChildren().remove(itemBox);
+                    checklistItems.remove(item);
+                    updateProgress.run();
+                } catch (Exception ex) {
+                    System.err.println("Error deleting checklist item: " + ex.getMessage());
+                }
+            });
+            
+            itemBox.getChildren().addAll(checkbox, deleteBtn);
+            itemsBox.getChildren().add(itemBox);
+        }
+        
+        checklistScroll.setContent(itemsBox);
+        checklistContainer.getChildren().add(checklistScroll);
+        
+        // Add new checklist item section
+        HBox addChecklistBox = new HBox(8);
+        addChecklistBox.setPadding(new Insets(12, 12, 12, 12));
+        addChecklistBox.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+        addChecklistBox.setStyle(
+            "-fx-background-color: #bbdefb; " +
+            "-fx-border-color: #0969DA; " +
+            "-fx-border-width: 1 0 0 0;"
+        );
+        
+        TextField newChecklistField = new TextField();
+        newChecklistField.setPromptText("Thêm mục mới...");
+        newChecklistField.setPrefWidth(250);
+        newChecklistField.setStyle(
+            "-fx-background-color: white; " +
+            "-fx-text-fill: #000000; " +
+            "-fx-border-color: #0969DA; " +
+            "-fx-border-radius: 6; " +
+            "-fx-background-radius: 6; " +
+            "-fx-padding: 6 12;"
+        );
+        HBox.setHgrow(newChecklistField, javafx.scene.layout.Priority.ALWAYS);
+        
+        Button addChecklistBtn = new Button("+");
+        addChecklistBtn.setStyle(
+            "-fx-background-color: #0969DA; " +
+            "-fx-text-fill: white; " +
+            "-fx-font-size: 18px; " +
+            "-fx-font-weight: bold; " +
+            "-fx-cursor: hand; " +
+            "-fx-padding: 4 12 4 12; " +
+            "-fx-border-radius: 4; " +
+            "-fx-background-radius: 4;"
+        );
+        addChecklistBtn.setOnMouseEntered(e -> addChecklistBtn.setStyle(
+            "-fx-background-color: #1F6FEB; " +
+            "-fx-text-fill: white; " +
+            "-fx-font-size: 18px; " +
+            "-fx-font-weight: bold; " +
+            "-fx-cursor: hand; " +
+            "-fx-padding: 4 12 4 12; " +
+            "-fx-border-radius: 4; " +
+            "-fx-background-radius: 4;"
+        ));
+        addChecklistBtn.setOnMouseExited(e -> addChecklistBtn.setStyle(
+            "-fx-background-color: #0969DA; " +
+            "-fx-text-fill: white; " +
+            "-fx-font-size: 18px; " +
+            "-fx-font-weight: bold; " +
+            "-fx-cursor: hand; " +
+            "-fx-padding: 4 12 4 12; " +
+            "-fx-border-radius: 4; " +
+            "-fx-background-radius: 4;"
+        ));
+        
+        addChecklistBtn.setOnAction(e -> {
+            String title = newChecklistField.getText().trim();
+            if (!title.isEmpty()) {
+                try {
+                    ChecklistItem newItem = new ChecklistItem();
+                    newItem.setTitle(title);
+                    newItem.setCompleted(false);
+                    newItem.setPosition(checklistItems.size());
+                    
+                    // Only save if task has ID (already saved)
+                    if (task.getId() != null) {
+                        newItem.setTaskId(task.getId());
+                        ChecklistItem created = checklistService.createItem(newItem);
+                        checklistItems.add(created);
+                        newItem = created; // Use the saved item with ID
+                    } else {
+                        checklistItems.add(newItem); // Add to temp list
+                    }
+                    
+                    ChecklistItem finalItem = newItem;
+                    
+                    // Add to UI
+                    HBox itemBox = new HBox(12); // Increased spacing
+                    itemBox.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+                    itemBox.setPadding(new Insets(8, 12, 8, 12));
+                    itemBox.setStyle(
+                        "-fx-background-color: #e3f2fd; " +
+                        "-fx-border-color: #bbdefb; " +
+                        "-fx-border-width: 0 0 1 0;"
+                    );
+                    
+                    itemBox.setUserData(finalItem);
+                    
+                    itemBox.setOnMouseEntered(ev -> itemBox.setStyle(
+                        "-fx-background-color: #bbdefb; " +
+                        "-fx-border-color: #90caf9; " +
+                        "-fx-border-width: 0 0 1 0;"
+                    ));
+                    itemBox.setOnMouseExited(ev -> itemBox.setStyle(
+                        "-fx-background-color: #e3f2fd; " +
+                        "-fx-border-color: #bbdefb; " +
+                        "-fx-border-width: 0 0 1 0;"
+                    ));
+                    
+                    CheckBox checkbox = new CheckBox(finalItem.getTitle());
+                    checkbox.setSelected(false);
+                    checkbox.setStyle("-fx-font-size: 13px; -fx-text-fill: #000000;");
+                    checkbox.setMaxWidth(Double.MAX_VALUE);
+                    HBox.setHgrow(checkbox, javafx.scene.layout.Priority.ALWAYS);
+                    
+                    checkbox.selectedProperty().addListener((obs, was, is) -> {
+                        try {
+                            finalItem.setCompleted(is);
+                            if (task.getId() != null) {
+                                checklistService.updateItem(finalItem);
+                            }
+                            if (is) {
+                                checkbox.setStyle("-fx-font-size: 13px; -fx-text-fill: #000000; -fx-strikethrough: true;");
+                            } else {
+                                checkbox.setStyle("-fx-font-size: 13px; -fx-text-fill: #000000;");
+                            }
+                            updateProgress.run();
+                        } catch (Exception ex) {
+                            System.err.println("Error updating: " + ex.getMessage());
+                        }
+                    });
+                    
+                    Button delBtn = new Button("×");
+                    delBtn.setStyle(
+                        "-fx-background-color: transparent; " +
+                        "-fx-text-fill: #d32f2f; " +
+                        "-fx-font-size: 24px; " +
+                        "-fx-font-weight: normal; " +
+                        "-fx-cursor: hand; " +
+                        "-fx-padding: 0; " +
+                        "-fx-min-width: 30px; " +
+                        "-fx-pref-width: 30px; " +
+                        "-fx-min-height: 30px; " +
+                        "-fx-pref-height: 30px;"
+                    );
+                    delBtn.setOnMouseEntered(ev -> delBtn.setStyle(
+                        "-fx-background-color: #ffcdd2; " +
+                        "-fx-text-fill: #b71c1c; " +
+                        "-fx-font-size: 24px; " +
+                        "-fx-font-weight: normal; " +
+                        "-fx-cursor: hand; " +
+                        "-fx-padding: 0; " +
+                        "-fx-min-width: 30px; " +
+                        "-fx-pref-width: 30px; " +
+                        "-fx-min-height: 30px; " +
+                        "-fx-pref-height: 30px; " +
+                        "-fx-border-radius: 4; " +
+                        "-fx-background-radius: 4;"
+                    ));
+                    delBtn.setOnMouseExited(ev -> delBtn.setStyle(
+                        "-fx-background-color: transparent; " +
+                        "-fx-text-fill: #d32f2f; " +
+                        "-fx-font-size: 24px; " +
+                        "-fx-font-weight: normal; " +
+                        "-fx-cursor: hand; " +
+                        "-fx-padding: 0; " +
+                        "-fx-min-width: 30px; " +
+                        "-fx-pref-width: 30px; " +
+                        "-fx-min-height: 30px; " +
+                        "-fx-pref-height: 30px;"
+                    ));
+                    delBtn.setOnAction(ev -> {
+                        try {
+                            if (task.getId() != null && finalItem.getId() != null) {
+                                checklistService.deleteItem(finalItem.getId());
+                            }
+                            itemsBox.getChildren().remove(itemBox);
+                            checklistItems.remove(finalItem);
+                            updateProgress.run();
+                        } catch (Exception ex) {
+                            System.err.println("Error deleting: " + ex.getMessage());
+                        }
+                    });
+                    
+                    itemBox.getChildren().addAll(checkbox, delBtn);
+                    itemsBox.getChildren().add(itemBox);
+                    
+                    newChecklistField.clear();
+                    updateProgress.run();
+                } catch (Exception ex) {
+                    System.err.println("Error creating checklist item: " + ex.getMessage());
+                }
+            }
+        });
+        
+        // Allow Enter key to add item
+        newChecklistField.setOnAction(e -> addChecklistBtn.fire());
+        
+        addChecklistBox.getChildren().addAll(newChecklistField, addChecklistBtn);
+        checklistContainer.getChildren().add(addChecklistBox);
+        
+        // Don't add checklist to grid - we'll add it separately for full width
+        // grid.add(checklistContainer, 0, row++, 2, 1);
+        // ===== END CHECKLIST SECTION =====
+        
+        // Wrap grid, description editor, and checklist in VBox for proper layout
+        VBox dialogContent = new VBox(10);
+        dialogContent.getChildren().addAll(grid, descLabel, editorStack, checklistLabel, checklistContainer);
+        
+        dialog.getDialogPane().setContent(dialogContent);
         dialog.getDialogPane().getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);
         
         dialog.setResultConverter(dialogButton -> {
             if (dialogButton == ButtonType.OK) {
                 try {
+                    // Update title
+                    String newTitle = titleField.getText().trim();
+                    if (newTitle.isEmpty()) {
+                        showError("Tiêu đề không được để trống!");
+                        return false;
+                    }
+                    task.setTitle(newTitle);
+                    
+                    // Update description (HTML content)
+                    String htmlContent = descEditor.getHtmlText();
+                    task.setDescription(htmlContent);
+                    
                     LocalDate date = datePicker.getValue();
                     LocalTime time = null;
                     if (!timeField.getText().trim().isEmpty()) {
@@ -1588,6 +2306,17 @@ public class MainController {
                     task.setDurationMinutes(duration);
                     taskService.updateTask(task);
                     
+                    // Save checklist items for newly created tasks
+                    if (task.getId() != null && !checklistItems.isEmpty()) {
+                        for (ChecklistItem item : checklistItems) {
+                            if (item.getId() == null) {
+                                // This item was created while task had no ID
+                                item.setTaskId(task.getId());
+                                checklistService.createItem(item);
+                            }
+                        }
+                    }
+                    
                     // Refresh views
                     appState.refreshInbox();
                     appState.refreshPlanner();
@@ -1608,13 +2337,12 @@ public class MainController {
     }
     
     /**
-     * Custom ListCell for displaying Task objects with time edit menu.
+     * Custom ListCell for displaying Task objects with right-click context menu.
      */
     private class TaskListCell extends ListCell<Task> {
         private final HBox container = new HBox(8);
         private final Label titleLabel = new Label();
         private final Label timeLabel = new Label();
-        private final Button menuButton = new Button("⋮");
         
         public TaskListCell() {
             container.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
@@ -1624,12 +2352,7 @@ public class MainController {
             // Style for time label
             timeLabel.setStyle("-fx-text-fill: #888; -fx-font-size: 10px;");
             
-            // Style for menu button
-            menuButton.setStyle("-fx-background-color: transparent; -fx-text-fill: #999; " +
-                              "-fx-font-size: 26px; -fx-font-weight: bold; -fx-padding: 0 6px; -fx-cursor: hand;");
-            menuButton.setOnAction(e -> showTimeEditMenu(getItem()));
-            
-            container.getChildren().addAll(titleLabel, timeLabel, menuButton);
+            container.getChildren().addAll(titleLabel, timeLabel);
         }
         
         @Override
@@ -1637,6 +2360,7 @@ public class MainController {
             super.updateItem(task, empty);
             if (empty || task == null) {
                 setGraphic(null);
+                setContextMenu(null);
             } else {
                 titleLabel.setText(task.getTitle());
                 
@@ -1651,42 +2375,92 @@ public class MainController {
                 }
                 
                 setGraphic(container);
+                
+                // Create enhanced context menu for right-click
+                ContextMenu contextMenu = new ContextMenu();
+                
+                // 1. Edit full details (open full edit dialog like in Board)
+                MenuItem editFullItem = new MenuItem("✏️ Chỉnh sửa chi tiết");
+                editFullItem.setOnAction(e -> showTaskEditDialog(task));
+                
+                // 2. Quick edit time/date
+                MenuItem editTimeItem = new MenuItem("⏰ Chỉnh sửa thời gian");
+                editTimeItem.setOnAction(e -> showTimeEditDialog(task));
+                
+                // 3. Duplicate task
+                MenuItem duplicateItem = new MenuItem("📋 Sao chép task");
+                duplicateItem.setOnAction(e -> duplicateTask(task));
+                
+                // 4. Mark as complete/incomplete
+                String completeIcon = task.isCompleted() ? "↩️" : "✅";
+                String completeText = task.isCompleted() ? "Đánh dấu chưa hoàn thành" : "Đánh dấu hoàn thành";
+                MenuItem completeItem = new MenuItem(completeIcon + " " + completeText);
+                completeItem.setOnAction(e -> toggleTaskComplete(task));
+                
+                // 5. Delete
+                MenuItem deleteItem = new MenuItem("🗑️ Xóa task");
+                deleteItem.setOnAction(e -> handleDeleteTask(task));
+                
+                contextMenu.getItems().addAll(
+                    editFullItem,
+                    editTimeItem,
+                    new SeparatorMenuItem(),
+                    duplicateItem,
+                    completeItem,
+                    new SeparatorMenuItem(),
+                    deleteItem
+                );
+                
+                setContextMenu(contextMenu);
             }
         }
         
-        private void showTimeEditMenu(Task task) {
-            if (task == null) return;
-            
-            // Create context menu
-            ContextMenu menu = new ContextMenu();
-            
-            // Edit time option
-            MenuItem editItem = new MenuItem("Chỉnh sửa thời gian");
-            editItem.setOnAction(e -> showTimeEditDialog(task));
-            
-            // Delete option
-            MenuItem deleteItem = new MenuItem("Xóa");
-            deleteItem.setOnAction(e -> {
-                Alert confirm = new Alert(Alert.AlertType.CONFIRMATION);
-                confirm.setTitle("Xác nhận xóa");
-                confirm.setHeaderText("Bạn có chắc muốn xóa task này?");
-                confirm.setContentText(task.getTitle());
+        private void duplicateTask(Task originalTask) {
+            try {
+                Task newTask = new Task();
+                newTask.setTitle(originalTask.getTitle() + " (Copy)");
+                newTask.setDescription(originalTask.getDescription());
+                newTask.setColumnId(originalTask.getColumnId());
+                newTask.setDueDate(originalTask.getDueDate());
+                newTask.setDueTime(originalTask.getDueTime());
+                newTask.setDurationMinutes(originalTask.getDurationMinutes());
+                newTask.setCompleted(false); // New copy starts as incomplete
+                newTask.setRepeatType(originalTask.getRepeatType());
+                newTask.setRepeatInterval(originalTask.getRepeatInterval());
+                newTask.setRepeatUnit(originalTask.getRepeatUnit());
+                newTask.setRepeatDaysOfWeek(originalTask.getRepeatDaysOfWeek());
+                newTask.setRepeatEndDate(originalTask.getRepeatEndDate());
                 
-                confirm.showAndWait().ifPresent(response -> {
-                    if (response == ButtonType.OK) {
-                        try {
-                            taskService.deleteTask(task.getId());
-                            appState.refreshInbox();
-                            appState.refreshPlanner();
-                        } catch (Exception ex) {
-                            showError("Lỗi xóa task: " + ex.getMessage());
-                        }
-                    }
-                });
-            });
-            
-            menu.getItems().addAll(editItem, deleteItem);
-            menu.show(menuButton, javafx.geometry.Side.BOTTOM, 0, 0);
+                taskService.createTask(newTask);
+                
+                // Refresh views
+                appState.refreshInbox();
+                appState.refreshPlanner();
+                appState.refreshBoard();
+                
+                showInfo("Đã sao chép task: " + newTask.getTitle());
+            } catch (Exception ex) {
+                showError("Lỗi sao chép task: " + ex.getMessage());
+                ex.printStackTrace();
+            }
+        }
+        
+        private void toggleTaskComplete(Task task) {
+            try {
+                task.setCompleted(!task.isCompleted());
+                taskService.updateTask(task);
+                
+                // Refresh views
+                appState.refreshInbox();
+                appState.refreshPlanner();
+                appState.refreshBoard();
+                
+                String status = task.isCompleted() ? "hoàn thành" : "chưa hoàn thành";
+                showInfo("Đã đánh dấu task " + status);
+            } catch (Exception ex) {
+                showError("Lỗi cập nhật trạng thái: " + ex.getMessage());
+                ex.printStackTrace();
+            }
         }
         
         private void showTimeEditDialog(Task task) {
