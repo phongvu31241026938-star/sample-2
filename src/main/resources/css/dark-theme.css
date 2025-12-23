@@ -211,19 +211,20 @@
 
 .task-card {
     -fx-background-color: #22272E;
-    -fx-background-radius: 10px;
-    -fx-padding: 14px;
+    -fx-background-radius: 12px;
+    -fx-padding: 16px;
     -fx-border-color: transparent;
     -fx-border-width: 0;
-    -fx-border-radius: 10px;
-    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.3), 4, 0.12, 0, 1.5);
+    -fx-border-radius: 12px;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.35), 6, 0.15, 0, 2);
     -fx-cursor: hand;
 }
 
 .task-card:hover {
     -fx-background-color: #2A2F36;
-    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.4), 8, 0.2, 0, 3);
-    -fx-translate-y: -2px;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.5), 12, 0.25, 0, 4);
+    -fx-scale-x: 1.01;
+    -fx-scale-y: 1.01;
 }
 
 .task-card.completed {
