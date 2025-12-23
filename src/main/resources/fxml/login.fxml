@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.control.*?>
+<?import javafx.geometry.*?>
+<?import java.lang.String?>
+
+
+<VBox xmlns="http://javafx.com/javafx"
+      xmlns:fx="http://javafx.com/fxml"
+      fx:controller="com.taskflow.controller.LoginController"
+      alignment="CENTER"
+      spacing="20"
+      styleClass="login-container">
+
+    <padding>
+        <Insets top="30" right="30" bottom="30" left="30"/>
+    </padding>
+
+    <Label text="TASKFLOW" styleClass="app-title"/>
+    <Label text="Quản lý công việc cá nhân" styleClass="app-subtitle"/>
+
+    <VBox spacing="10" alignment="CENTER">
+        <Label text="Tên đăng nhập:" styleClass="field-label"/>
+        <TextField fx:id="usernameField" promptText="Nhập tên đăng nhập" prefWidth="300"/>
+
+        <Label text="Mật khẩu:" styleClass="field-label"/>
+        <PasswordField fx:id="passwordField" promptText="Nhập mật khẩu" prefWidth="300"/>
+    </VBox>
+
+    <Label fx:id="errorLabel" text="" styleClass="error-label" textFill="red"/>
+
+    <HBox spacing="10" alignment="CENTER">
+        <Button text="Đăng nhập" onAction="#handleLogin" styleClass="primary-button" prefWidth="145"/>
+        <Button text="Đăng ký" onAction="#handleRegister" styleClass="secondary-button" prefWidth="145"/>
+    </HBox>
+
+    <Label text="Tài khoản mặc định: admin/admin" styleClass="hint-label"/>
+</VBox>

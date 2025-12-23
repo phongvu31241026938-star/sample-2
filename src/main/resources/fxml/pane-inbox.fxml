@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<VBox xmlns="http://javafx.com/javafx"
+      xmlns:fx="http://javafx.com/fxml"
+      fx:controller="com.taskflow.controller.InboxPaneController"
+      styleClass="pane-shell pane-shell-inbox"
+      VBox.vgrow="ALWAYS">
+    <VBox styleClass="pane-container pane-inbox" VBox.vgrow="ALWAYS">
+        <padding>
+            <Insets top="15" right="15" bottom="15" left="15"/>
+        </padding>
+        
+        <!-- Inbox header -->
+        <Label text="📥 Inbox" styleClass="pane-header"/>
+        
+        <!-- Quick add task -->
+        <HBox spacing="8" styleClass="inbox-quick-add">
+            <padding>
+                <Insets top="10" bottom="10"/>
+            </padding>
+            <TextField fx:id="inboxTitleField" promptText="Ghi nhanh task..." HBox.hgrow="ALWAYS"/>
+            <Button text="+" onAction="#onAddInboxTask" styleClass="inbox-add-btn"/>
+        </HBox>
+        
+        <!-- Inbox tasks list -->
+        <ListView fx:id="inboxListView" VBox.vgrow="ALWAYS" styleClass="inbox-list"/>
+    </VBox>
+</VBox>

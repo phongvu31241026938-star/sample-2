@@ -1,0 +1,308 @@
+# TASKFLOW Architecture
+
+## 1. Scope & Goals
+
+### 1.1 MVP Scope (Single-user, Offline)
+- Desktop app (Windows 11)
+- Java + JavaFX (FXML + CSS)
+- Single-user, local-only (no cloud, no groups)
+- Local persistence: SQLite
+- No OS notifications / background services
+
+### 1.2 Product Goal
+A Trello-like personal task management app with a **3-zone workflow**:
+**Quick capture → Schedule → Track progress**
+- Left: **Tasks (Inbox/Draft)**
+- Center: **Planner (Daily Timeline / Calendar)**
+- Right: **Board (Kanban)**
+
+This layout enables a seamless flow:
+**Ghi việc → Lên lịch → Theo dõi tiến độ**
+
+---
+
+## 2. Overall UI Layout (3 Horizontal Zones)
+
+The main screen is divided into 3 main areas (left-to-right):
+
+1) **Left Sidebar – “Tasks” (Quick capture / Draft tasks)**
+2) **Center – Planner (Calendar + Daily timeline)**
+3) **Right – Board (Kanban: Boards → Lists/Columns → Cards/Tasks)**
+
+### 2.1 Layout Meaning
+- **Left**: quick input, low friction (“write it down first”)
+- **Center**: time-based organization (“when will I do it?”)
+- **Right**: progress tracking (“where is it in the workflow?”)
+
+---
+
+## 3. Top-Level Navigation & Controls
+
+### 3.1 Top Bar (Thanh truy cập nhanh)
+**Position:** top of the main window.
+
+**Components:**
+- **Search bar**: search across boards/cards/tasks quickly
+- **“Create New” button** (floating / prominent style):
+  - Create **Board**
+  - Create **Card/Task**
+  - Quick add from any screen
+
+**Behavior Notes:**
+- Search supports fast filtering (keyword) on current board and optionally global scope.
+- “Create New” opens a small menu/modal to select type (Board / Task).
+
+### 3.2 View Switch (Thanh chuyển đổi chế độ xem)
+**Goal:** view the same underlying tasks data in different ways.
+
+**Modes:**
+- **Việc cần làm** (Tasks / Inbox)
+- **Trình lập kế hoạch** (Planner)
+- **Bảng thông tin** (Board / Kanban)
+- **Chuyển đổi các board** (board selection / board switch)
+
+**Behavior Notes:**
+- Switching is **1 click**.
+- App may allow multiple views visible simultaneously (default layout is 3-zone).
+
+---
+
+## 4. Left Sidebar – TASKS (Inbox/Draft)
+
+### 4.1 Position & UI
+- Located on the **left side**, at the **top section of the sidebar**
+- Uses a **darker background** to visually separate it from Board
+- Has an **envelope icon**
+- Title: **“Tasks”**
+
+### 4.2 Core Purpose
+Tasks here are **unclassified**:
+- Not assigned to a board/project yet
+- Not scheduled yet
+- Just a quick capture area (draft/inbox)
+
+### 4.3 Main Features
+#### a) Create new task (Quick capture)
+- User can type task content quickly into “Tasks”
+- **No need to choose board/list/time**
+- Purpose: record tasks immediately when they come to mind
+
+#### b) Store unclassified tasks
+- List shows only tasks that are:
+  - Not assigned to a project/board
+  - Not scheduled in Planner
+
+#### c) Edit / Delete task
+- Simple actions:
+  - Edit task title
+  - Delete task
+- Should not affect board logic (because not yet categorized)
+
+### 4.4 UI Characteristics
+- Shows a simple list of draft tasks
+- Does **not** show progress/deadline indicators
+- Keeps it low-pressure (no “must finish” signal)
+
+---
+
+## 5. Center Area – PLANNER (Calendar + Daily Timeline)
+
+### 5.1 Calendar Header (Time Navigation)
+**Components:**
+- Current **month/year**
+- Arrow buttons to navigate dates
+- **“Today”** button
+
+**Functions:**
+- Quick navigate between days
+- One click to return to current date
+
+### 5.2 Daily Timeline Layout
+**Structure:**
+- Vertical time axis: **00:00 → 24:00**
+- An **“All-day”** section at the top
+
+### 5.3 Task Operations in Planner
+#### a) Assign a task to the Planner (Drag & Drop)
+User can drag tasks from:
+- **Tasks (Inbox)**
+- **Board cards**
+
+Drop into:
+- A specific time slot
+- Or the **All-day** area
+
+#### b) Edit task schedule on the timeline
+- Drag to change time (move up/down)
+- Adjust due/deadline directly on timeline (if supported by UI interaction)
+
+#### c) Remove task from schedule (NOT delete)
+- User can remove a task from timeline
+- **Task still exists** in the board/task storage (avoid accidental deletion)
+
+### 5.4 Value for User
+- Visualize workload density in a day
+- Allocate time reasonably
+- Avoid stacking too many tasks in one time window
+
+---
+
+## 6. Right Area – BOARD (Kanban)
+
+### 6.1 Board Header
+**Components:**
+- Board name (e.g., “Dự án của tôi”)
+- Menu icon (three dots)
+
+**Functions:**
+- Rename board
+- Delete board
+- Quick settings access
+
+### 6.2 Lists/Columns (Danh sách)
+#### 6.2.1 Column Structure
+Each list contains:
+- Column title
+- Button: **“+ Thêm thẻ”**
+- Column menu (three dots)
+
+#### 6.2.2 Column Operations
+- Create a new list for categorization
+- Rename list
+- Delete list
+
+#### 6.2.3 Example Columns
+- **Hôm nay** (highlight background; tasks for today)
+- **Tuần này** (different background; medium-term tasks)
+
+### 6.3 Cards/Tasks (Thẻ công việc)
+#### 6.3.1 Card UI (collapsed)
+- Shows **task title** for quick scanning
+
+#### 6.3.2 Card Detail (when opened)
+When user opens a card, they can manage:
+- Description
+- Checklist
+- Due date / due time
+- File attachment
+- Document links
+
+> Note: Even if some of these are implemented later, the UI and data model design should be prepared to accommodate them without breaking layering rules.
+
+#### 6.3.3 Edit / Delete card
+- Edit any content anytime
+- Delete when completed or no longer needed
+- Confirm dialogs for destructive actions (delete)
+
+### 6.4 Drag & Drop
+**Features:**
+- Move card between lists
+- Reorder cards inside a list
+
+**Benefits:**
+- Update task status quickly
+- Visual progress tracking with minimal steps
+
+---
+
+## 7. Data Model & Persistence (SQLite)
+
+### 7.1 Persistence Rules
+- Persist immediately on each operation:
+  - create/edit/delete/move/reorder
+- Ordering:
+  - `columns.position` and `tasks.position` are integers starting from **0**
+  - reorder/move must run inside a **DB transaction** to avoid duplicate positions
+
+### 7.2 Core Entities (Model Layer: com.taskflow.model)
+- User
+- Board
+- Column
+- Task
+- RepeatType / RepeatUnit (and/or RepeatRule abstraction if needed)
+
+---
+
+## 8. Layered Architecture (Strict)
+
+UI (JavaFX) → Controller → Service → DAO → SQLite
+
+### 8.1 UI Layer (FXML/CSS)
+- FXML: `src/main/resources/com/taskflow/view/`
+- CSS: `src/main/resources/com/taskflow/css/`
+
+### 8.2 Controller Layer (com.taskflow.controller)
+**Responsibilities:**
+- Handle UI events
+- Validate UI-level input (empty fields, basic format)
+- Call Service methods
+- Update UI state (ObservableList, UI refresh)
+
+**Rules:**
+- No SQL
+- No business rules (repeat logic, reorder algorithm)
+
+### 8.3 Service Layer (com.taskflow.service)
+**Responsibilities:**
+- Business rules:
+  - create/move/reorder task
+  - repeat update on app start
+  - schedule/unschedule behavior (Planner)
+- Validation rules beyond UI-level
+- Orchestrate DAO calls and transactions (DAO executes actual SQL)
+
+**Rules:**
+- No JavaFX UI code here
+
+### 8.4 DAO Layer (com.taskflow.dao)
+**Responsibilities:**
+- CRUD via PreparedStatement
+- Transaction-safe reorder/move operations (positions)
+- Map ResultSet ↔ Model
+
+**Rules:**
+- SQL only
+- No UI logic, no JavaFX
+
+### 8.5 Model Layer (com.taskflow.model)
+- POJO + enums only
+- No JavaFX types (except standard Java types like LocalDate/LocalTime)
+
+---
+
+## 9. Key Flows (User Flow)
+
+### 9.1 App Start
+1) Database initialization (schema if first run)
+2) `RepeatService.updateRepeatingTasksOnAppStart()`
+3) Show Login screen
+
+### 9.2 Login
+- First run:
+  - Create local user (hashed password)
+- Later:
+  - Verify login
+  - Open main screen (3-zone layout)
+
+### 9.3 General User Flow (Short)
+1) Ghi nhanh việc vào **Tasks**
+2) Gán task vào **Planner** để xác định thời gian
+3) Đưa task vào **Board** để theo dõi tiến độ
+4) Kéo card giữa các list khi trạng thái thay đổi
+5) Hoàn thành → xóa hoặc lưu trữ (tùy thiết kế MVP)
+
+### 9.4 Drag & Drop Task (Board/Planner)
+- UI computes target column/time slot and index
+- Controller calls Service:
+  - `TaskService.moveTask(taskId, targetColumnId, targetIndex)`
+  - Planner scheduling APIs (if represented as due_time / due_date update)
+- DAO updates:
+  - positions + column_id changes in a transaction
+- UI refresh affected zones
+
+---
+
+## 10. Non-goals
+- Cloud sync
+- Multi-user collaboration
+- OS notifications/background scheduler

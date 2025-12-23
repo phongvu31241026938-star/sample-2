@@ -1,0 +1,258 @@
+/* Global Styles */
+.root {
+    -fx-font-family: "Segoe UI", Arial, sans-serif;
+    -fx-font-size: 14px;
+}
+
+/* Login Page */
+.login-container {
+    -fx-background-color: linear-gradient(to bottom right, #667eea, #764ba2);
+}
+
+.app-title {
+    -fx-font-size: 36px;
+    -fx-font-weight: bold;
+    -fx-text-fill: white;
+}
+
+.app-subtitle {
+    -fx-font-size: 16px;
+    -fx-text-fill: rgba(255, 255, 255, 0.9);
+    -fx-padding: 0 0 20 0;
+}
+
+.field-label {
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+}
+
+.primary-button {
+    -fx-background-color: #4CAF50;
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+    -fx-font-size: 16px;
+    -fx-padding: 12 20;
+    -fx-background-radius: 5;
+    -fx-cursor: hand;
+}
+
+.primary-button:hover {
+    -fx-background-color: #45a049;
+}
+
+.hint-label {
+    -fx-text-fill: rgba(255, 255, 255, 0.8);
+    -fx-font-size: 12px;
+}
+
+/* Main Window */
+.main-container {
+    -fx-background-color: #f5f5f5;
+}
+
+.header {
+    -fx-background-color: white;
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.1), 5, 0, 0, 2);
+}
+
+.header-top {
+    -fx-background-color: linear-gradient(to right, #667eea, #764ba2);
+}
+
+.header-title {
+    -fx-font-size: 24px;
+    -fx-font-weight: bold;
+    -fx-text-fill: white;
+}
+
+.user-label {
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+}
+
+.exit-button {
+    -fx-background-color: rgba(255, 255, 255, 0.2);
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+    -fx-background-radius: 3;
+    -fx-cursor: hand;
+}
+
+.exit-button:hover {
+    -fx-background-color: rgba(255, 255, 255, 0.3);
+}
+
+.toolbar {
+    -fx-background-color: #fafafa;
+    -fx-border-color: #e0e0e0;
+    -fx-border-width: 1 0 0 0;
+}
+
+.toolbar-button {
+    -fx-background-color: #2196F3;
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+    -fx-background-radius: 3;
+    -fx-cursor: hand;
+    -fx-padding: 6 12;
+}
+
+.toolbar-button:hover {
+    -fx-background-color: #1976D2;
+}
+
+.search-button {
+    -fx-background-color: #FF9800;
+    -fx-text-fill: white;
+    -fx-font-size: 16px;
+    -fx-background-radius: 3;
+    -fx-cursor: hand;
+    -fx-padding: 6 12;
+}
+
+.search-button:hover {
+    -fx-background-color: #F57C00;
+}
+
+/* Board */
+.board-scroll {
+    -fx-background-color: transparent;
+    -fx-background: transparent;
+}
+
+.board-container {
+    -fx-background-color: #f5f5f5;
+}
+
+/* Column */
+.column-box {
+    -fx-background-color: #e8eaf6;
+    -fx-background-radius: 8;
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.1), 5, 0, 0, 2);
+}
+
+.column-title {
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #3f51b5;
+}
+
+.delete-column-btn {
+    -fx-background-color: #f44336;
+    -fx-text-fill: white;
+    -fx-font-size: 20px;
+    -fx-font-weight: bold;
+    -fx-background-radius: 50%;
+    -fx-min-width: 30px;
+    -fx-min-height: 30px;
+    -fx-max-width: 30px;
+    -fx-max-height: 30px;
+    -fx-cursor: hand;
+}
+
+.delete-column-btn:hover {
+    -fx-background-color: #d32f2f;
+}
+
+.add-task-btn {
+    -fx-background-color: #4CAF50;
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+    -fx-background-radius: 5;
+    -fx-cursor: hand;
+    -fx-padding: 8 10;
+}
+
+.add-task-btn:hover {
+    -fx-background-color: #45a049;
+}
+
+.tasks-container {
+    -fx-background-color: transparent;
+    -fx-min-height: 100px;
+}
+
+/* Task Card */
+.task-card {
+    -fx-background-color: white;
+    -fx-background-radius: 5;
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.1), 3, 0, 0, 1);
+    -fx-cursor: move;
+}
+
+.task-card:hover {
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.2), 5, 0, 0, 2);
+}
+
+.task-title {
+    -fx-font-weight: bold;
+    -fx-font-size: 14px;
+    -fx-text-fill: #212121;
+}
+
+.task-description {
+    -fx-font-size: 12px;
+    -fx-text-fill: #616161;
+}
+
+.task-due-date {
+    -fx-font-size: 11px;
+    -fx-text-fill: #FF5722;
+    -fx-font-weight: bold;
+}
+
+.task-repeat {
+    -fx-font-size: 11px;
+    -fx-text-fill: #2196F3;
+}
+
+.task-action-btn {
+    -fx-font-size: 16px;
+    -fx-cursor: hand;
+    -fx-padding: 2 5;
+}
+
+.task-action-btn:hover {
+    -fx-scale-x: 1.2;
+    -fx-scale-y: 1.2;
+}
+
+/* ComboBox */
+.combo-box {
+    -fx-background-color: white;
+    -fx-background-radius: 3;
+}
+
+/* TextField */
+.text-field, .text-area {
+    -fx-background-color: white;
+    -fx-background-radius: 3;
+    -fx-border-color: #ccc;
+    -fx-border-radius: 3;
+    -fx-padding: 8;
+}
+
+.text-field:focused, .text-area:focused {
+    -fx-border-color: #2196F3;
+}
+
+/* Dialog */
+.dialog-pane {
+    -fx-background-color: white;
+}
+
+.dialog-pane .label {
+    -fx-font-size: 13px;
+}
+
+.dialog-pane .button {
+    -fx-background-color: #2196F3;
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+    -fx-background-radius: 3;
+    -fx-cursor: hand;
+}
+
+.dialog-pane .button:hover {
+    -fx-background-color: #1976D2;
+}

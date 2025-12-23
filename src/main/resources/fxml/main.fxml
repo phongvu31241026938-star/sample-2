@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<BorderPane xmlns="http://javafx.com/javafx"
+            xmlns:fx="http://javafx.com/fxml"
+            fx:controller="com.taskflow.controller.MainController"
+            stylesheets="@../css/dark-theme.css"
+            styleClass="main-container">
+
+    <!-- TOP BAR: Search + Create New -->
+    <top>
+        <VBox styleClass="header">
+            <!-- User info bar -->
+            <HBox alignment="CENTER_LEFT" spacing="20" styleClass="header-top">
+                <padding>
+                    <Insets top="10" right="20" bottom="10" left="20"/>
+                </padding>
+                
+                <Label text="TASKFLOW" styleClass="header-title"/>
+                <Region HBox.hgrow="ALWAYS"/>
+                <Label fx:id="userLabel" styleClass="user-label"/>
+                <Button text="Thoát" onAction="#handleExit" styleClass="exit-button"/>
+            </HBox>
+
+            <!-- Main toolbar: Search + Create New -->
+            <HBox alignment="CENTER_LEFT" spacing="15" styleClass="toolbar">
+                <padding>
+                    <Insets top="10" right="20" bottom="10" left="20"/>
+                </padding>
+                
+                <Region HBox.hgrow="ALWAYS"/>
+                
+                <!-- Create New menu -->
+                <MenuButton text="+ Tạo mới" styleClass="create-button">
+                    <items>
+                        <MenuItem text="Board" onAction="#handleNewBoard"/>
+                        <MenuItem text="Column" onAction="#handleNewColumn"/>
+                    </items>
+                </MenuButton>
+            </HBox>
+        </VBox>
+    </top>
+
+    <!-- BODY: Resizable 3-pane layout (Trello style with SplitPane) -->
+    <center>
+        <StackPane styleClass="main-layout">
+            <!-- Single view container for single pane mode -->
+            <StackPane fx:id="singleViewContainer" styleClass="single-view-container">
+                <!-- Panes will be swapped here in single view mode -->
+            </StackPane>
+            
+            <!-- Split workspace for multi-pane mode (resizable) -->
+            <SplitPane fx:id="splitWorkspaceContainer" 
+                       dividerPositions="0.25, 0.6" 
+                       styleClass="main-split-pane"
+                       visible="false"
+                       managed="false">
+                <!-- Panes will be added dynamically based on visible panes -->
+            </SplitPane>
+        </StackPane>
+    </center>
+
+    <!-- BOTTOM: Navigation Bar (resizable panes) -->
+    <bottom>
+        <HBox alignment="CENTER" spacing="20" styleClass="bottom-nav">
+            <padding>
+                <Insets top="12" right="24" bottom="12" left="24"/>
+            </padding>
+            
+            <Button fx:id="navInbox" text="📥 Inbox" styleClass="nav-button" onAction="#onNavInbox"/>
+            <Button fx:id="navPlanner" text="📅 Planner" styleClass="nav-button" onAction="#onNavPlanner"/>
+            <Button fx:id="navBoard" text="📋 Board" styleClass="nav-button" onAction="#onNavBoard"/>
+            <Button fx:id="navSwitcher" text="🔄 Switch" styleClass="nav-button" onAction="#onNavSwitchBoards"/>
+        </HBox>
+    </bottom>
+</BorderPane>

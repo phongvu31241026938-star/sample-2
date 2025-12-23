@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<VBox xmlns="http://javafx.com/javafx"
+      xmlns:fx="http://javafx.com/fxml"
+      fx:controller="com.taskflow.controller.PlannerPaneController"
+      styleClass="pane-shell pane-shell-planner"
+      VBox.vgrow="ALWAYS">
+    <VBox styleClass="pane-container pane-planner" VBox.vgrow="ALWAYS">
+        <padding>
+            <Insets top="15" right="15" bottom="15" left="15"/>
+        </padding>
+        
+        <!-- Planner header -->
+        <Label text="📅 Planner" styleClass="pane-header"/>
+        
+        <!-- Calendar header: date navigation -->
+        <HBox alignment="CENTER_LEFT" spacing="10" styleClass="planner-header">
+            <padding>
+                <Insets top="10" bottom="10"/>
+            </padding>
+            <DatePicker fx:id="plannerDatePicker" prefWidth="200" HBox.hgrow="ALWAYS"/>
+            <Button text="&lt;" onAction="#onPlannerPrevious" styleClass="planner-nav-btn"/>
+            <Button text="Today" onAction="#onPlannerToday" styleClass="planner-today-btn"/>
+            <Button text="&gt;" onAction="#onPlannerNext" styleClass="planner-nav-btn"/>
+        </HBox>
+        
+        <!-- Scrollable Grid View Container -->
+        <ScrollPane fitToWidth="true" 
+                    hbarPolicy="AS_NEEDED" 
+                    vbarPolicy="AS_NEEDED"
+                    VBox.vgrow="ALWAYS"
+                    styleClass="pane-scroll planner-scroll">
+            <VBox styleClass="planner-card" spacing="0" maxWidth="Infinity">
+                <StackPane styleClass="planner-grid-surface" maxWidth="Infinity" maxHeight="Infinity" VBox.vgrow="ALWAYS">
+                    <StackPane fx:id="plannerGridContainer" maxWidth="Infinity" maxHeight="Infinity">
+                        <!-- Grid will be built programmatically in MainController -->
+                    </StackPane>
+                </StackPane>
+            </VBox>
+        </ScrollPane>
+    </VBox>
+</VBox>

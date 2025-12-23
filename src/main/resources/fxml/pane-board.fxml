@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<VBox xmlns="http://javafx.com/javafx"
+      xmlns:fx="http://javafx.com/fxml"
+      fx:controller="com.taskflow.controller.BoardPaneController"
+      styleClass="pane-shell pane-shell-board"
+      VBox.vgrow="ALWAYS">
+    <VBox styleClass="pane-container pane-board" VBox.vgrow="ALWAYS">
+        <padding>
+            <Insets top="15" right="15" bottom="15" left="15"/>
+        </padding>
+        
+        <!-- Board header -->
+        <HBox alignment="BASELINE_LEFT" spacing="10" styleClass="board-header">
+            <Label text="📋 Board:" styleClass="pane-header" style="-fx-padding: 0;"/>
+            <Label fx:id="boardNameLabel" text="No Board" styleClass="label" style="-fx-font-size: 15px; -fx-font-weight: 600; -fx-text-fill: white; -fx-background-color: #579DFF; -fx-padding: 6 12 6 12; -fx-background-radius: 8;"/>
+            <Button text="+ Board" onAction="#handleNewBoard" styleClass="board-action-btn"/>
+            <Button text="Xóa" onAction="#handleDeleteBoard" styleClass="board-action-btn-danger"/>
+        </HBox>
+        
+        <Separator/>
+        
+        <!-- Columns container -->
+        <ScrollPane fitToHeight="true" 
+                    fitToWidth="false" 
+                    hbarPolicy="AS_NEEDED" 
+                    vbarPolicy="AS_NEEDED"
+                    VBox.vgrow="ALWAYS" 
+                    styleClass="pane-scroll board-scroll">
+            <HBox fx:id="columnsContainer" spacing="15" styleClass="board-container">
+                <padding>
+                    <Insets top="10" right="10" bottom="10" left="10"/>
+                </padding>
+            </HBox>
+        </ScrollPane>
+    </VBox>
+</VBox>

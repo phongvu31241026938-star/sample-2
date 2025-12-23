@@ -1,0 +1,387 @@
+@startuml TaskFlow Architecture
+
+' Style configuration
+skinparam packageStyle rectangle
+skinparam classAttributeIconSize 0
+skinparam defaultFontName Segoe UI
+skinparam defaultFontSize 11
+skinparam classBackgroundColor<<Controller>> #E6F3FF
+skinparam classBackgroundColor<<State>> #FFF4E6
+skinparam classBackgroundColor<<Model>> #E8F5E9
+skinparam classBackgroundColor<<Service>> #F3E5F5
+skinparam classBackgroundColor<<DAO>> #FFE6E6
+
+' ==================== CONTROLLERS ====================
+package "controller" <<Rectangle>> {
+    class MainController <<Controller>> {
+        - boardService: BoardService
+        - columnService: ColumnService
+        - taskService: TaskService
+        - repeatService: RepeatService
+        - appState: AppStateStore
+        - currentUser: User
+        --
+        + initialize(): void
+        + loadPanes(): void
+        + setupPaneBindings(): void
+        + applyLayoutBasedOnVisiblePanes(): void
+        + togglePane(view: CurrentView): void
+        + buildPlannerGrid(): void
+        + onPlannerDragDropped(event: DragEvent): void
+        + onBoardColumnDragDropped(event: DragEvent): void
+        + createColumnUI(column: Column): VBox
+        + onAddInboxTask(): void
+        + updateNavButtonStates(): void
+    }
+    
+    class BoardPaneController <<Controller>> {
+        - appState: AppStateStore
+        --
+        + initialize(): void
+        + handleNewBoard(): void
+        + handleDeleteBoard(): void
+        + handleNewColumn(): void
+        + filterTasks(searchText: String): void
+    }
+    
+    class PlannerPaneController <<Controller>> {
+        - appState: AppStateStore
+        + plannerDatePicker: DatePicker
+        --
+        + initialize(): void
+        + onPlannerPrevious(): void
+        + onPlannerNext(): void
+        + onPlannerToday(): void
+    }
+    
+    class BoardSwitcherController <<Controller>> {
+        - boardService: BoardService
+        --
+        + initialize(): void
+        + handleSearch(query: String): void
+        + handleKeyPressed(event: KeyEvent): void
+        + selectBoard(board: Board): void
+        + closeModal(): void
+    }
+    
+    class InboxPaneController <<Controller>> {
+        - appState: AppStateStore
+        --
+        + initialize(): void
+    }
+    
+    class LoginController <<Controller>> {
+        - authService: AuthService
+        --
+        + initialize(): void
+        + handleLogin(): void
+        + handleSignup(): void
+    }
+}
+
+' ==================== STATE MANAGEMENT ====================
+package "state" <<Rectangle>> {
+    class AppStateStore <<State>> {
+        ' Singleton
+        - {static} instance: AppStateStore
+        ' Properties
+        - selectedBoardId: ObjectProperty<Integer>
+        - selectedDate: ObjectProperty<LocalDate>
+        - daysVisible: IntegerProperty
+        - currentView: ObjectProperty<CurrentView>
+        - layoutMode: ObjectProperty<LayoutMode>
+        ' Observable Lists
+        - inboxTasks: ObservableList<Task>
+        - allDayTasks: ObservableList<Task>
+        - scheduledTasks: ObservableList<Task>
+        - plannerTasks: ObservableList<Task>
+        - boardColumns: ObservableList<Column>
+        ' Services
+        - taskService: TaskService
+        - columnService: ColumnService
+        --
+        + {static} getInstance(): AppStateStore
+        + refreshInbox(): void
+        + refreshPlanner(): void
+        + refreshBoard(): void
+        + refreshAll(): void
+        + computePlannerDaysVisible(): int
+        + selectedBoardIdProperty(): ObjectProperty<Integer>
+        + selectedDateProperty(): ObjectProperty<LocalDate>
+        + layoutModeProperty(): ObjectProperty<LayoutMode>
+        + getInboxTasks(): ObservableList<Task>
+        + getScheduledTasks(): ObservableList<Task>
+        + getBoardColumns(): ObservableList<Column>
+    }
+    
+    enum LayoutMode {
+        SINGLE
+        TWO_PANE
+        THREE_PANE
+    }
+    
+    enum CurrentView {
+        INBOX
+        PLANNER
+        BOARD
+    }
+}
+
+' ==================== DOMAIN MODELS ====================
+package "model" <<Rectangle>> {
+    class Task <<Model>> {
+        - id: Integer
+        - columnId: Integer
+        - title: String
+        - description: String
+        - position: Integer
+        - dueDate: LocalDate
+        - dueTime: LocalTime
+        - repeatType: RepeatType
+        - repeatInterval: Integer
+        - repeatUnit: RepeatUnit
+        - repeatEndDate: LocalDate
+        - repeatDaysOfWeek: Set<DayOfWeek>
+        - durationMinutes: Integer
+        - isCompleted: boolean
+        - completedAt: LocalDateTime
+        - archivedAt: LocalDateTime
+        - createdAt: LocalDateTime
+        - updatedAt: LocalDateTime
+        --
+        + getId(): Integer
+        + getTitle(): String
+        + getDueDate(): LocalDate
+        + getDurationMinutes(): Integer
+        + getRepeatType(): RepeatType
+        + getRepeatDaysOfWeek(): Set<DayOfWeek>
+        + setDueDate(date: LocalDate): void
+        + setDueTime(time: LocalTime): void
+        + setDurationMinutes(minutes: Integer): void
+    }
+    
+    class Board <<Model>> {
+        - id: Integer
+        - userId: Integer
+        - name: String
+        - position: Integer
+        - createdAt: LocalDateTime
+        --
+        + getId(): Integer
+        + getName(): String
+        + getUserId(): Integer
+    }
+    
+    class Column <<Model>> {
+        - id: Integer
+        - boardId: Integer
+        - title: String
+        - position: Integer
+        - createdAt: LocalDateTime
+        --
+        + getId(): Integer
+        + getBoardId(): Integer
+        + getTitle(): String
+        + getPosition(): Integer
+    }
+    
+    class User <<Model>> {
+        - id: Integer
+        - username: String
+        - passwordHash: String
+        - createdAt: LocalDateTime
+        --
+        + getId(): Integer
+        + getUsername(): String
+    }
+    
+    enum RepeatType {
+        NONE
+        DAILY
+        WEEKLY
+        CUSTOM
+    }
+    
+    enum RepeatUnit {
+        DAYS
+        WEEKS
+        MONTHS
+    }
+}
+
+' ==================== SERVICE LAYER ====================
+package "service" <<Rectangle>> {
+    class TaskService <<Service>> {
+        - taskDAO: TaskDAO
+        --
+        + createInboxTask(title: String): Task
+        + scheduleTask(taskId: int, date: LocalDate, time: LocalTime, duration: int): Task
+        + assignTaskToColumn(taskId: int, columnId: int, position: int): Task
+        + updateTaskDuration(taskId: int, duration: int): void
+        + markTaskCompleted(taskId: int): void
+        + findInboxTasks(): List<Task>
+        + findScheduledTasksByDateRange(start: LocalDate, end: LocalDate): List<Task>
+        + findTasksByColumnId(columnId: int): List<Task>
+    }
+    
+    class BoardService <<Service>> {
+        - boardDAO: BoardDAO
+        --
+        + createBoard(name: String, userId: int): Board
+        + updateBoard(boardId: int, name: String): Board
+        + deleteBoard(boardId: int): void
+        + findByUserId(userId: int): List<Board>
+        + findById(boardId: int): Board
+    }
+    
+    class ColumnService <<Service>> {
+        - columnDAO: ColumnDAO
+        --
+        + createColumn(title: String, boardId: int): Column
+        + updateColumn(columnId: int, title: String): Column
+        + deleteColumn(columnId: int): void
+        + findByBoardId(boardId: int): List<Column>
+        + reorderColumn(columnId: int, position: int): void
+    }
+    
+    class RepeatService <<Service>> {
+        --
+        + generateTaskOccurrences(task: Task, start: LocalDate, end: LocalDate): List<Task>
+        - generateDailyOccurrences(task: Task, start: LocalDate, end: LocalDate): List<Task>
+        - generateWeeklyOccurrences(task: Task, start: LocalDate, end: LocalDate): List<Task>
+        - matchesDayOfWeek(date: LocalDate, daysOfWeek: Set<DayOfWeek>): boolean
+    }
+    
+    class AuthService <<Service>> {
+        - userDAO: UserDAO
+        --
+        + authenticate(username: String, password: String): User
+        + createUser(username: String, password: String): User
+    }
+}
+
+' ==================== DAO LAYER ====================
+package "dao" <<Rectangle>> {
+    class TaskDAO <<DAO>> {
+        - connection: DatabaseConnection
+        --
+        + create(task: Task): Task
+        + update(task: Task): Task
+        + delete(taskId: int): void
+        + findById(taskId: int): Task
+        + findInboxTasks(): List<Task>
+        + findScheduledTasksByDateRange(start: LocalDate, end: LocalDate): List<Task>
+        + findTasksByColumnId(columnId: int): List<Task>
+        + updatePosition(taskId: int, position: int): void
+    }
+    
+    class BoardDAO <<DAO>> {
+        - connection: DatabaseConnection
+        --
+        + create(board: Board): Board
+        + update(board: Board): Board
+        + delete(boardId: int): void
+        + findById(boardId: int): Board
+        + findByUserId(userId: int): List<Board>
+    }
+    
+    class ColumnDAO <<DAO>> {
+        - connection: DatabaseConnection
+        --
+        + create(column: Column): Column
+        + update(column: Column): Column
+        + delete(columnId: int): void
+        + findById(columnId: int): Column
+        + findByBoardId(boardId: int): List<Column>
+        + updatePosition(columnId: int, position: int): void
+    }
+    
+    class UserDAO <<DAO>> {
+        - connection: DatabaseConnection
+        --
+        + create(user: User): User
+        + findByUsername(username: String): User
+        + validatePassword(username: String, password: String): boolean
+    }
+    
+    class DatabaseConnection <<DAO>> {
+        - {static} instance: DatabaseConnection
+        - connection: Connection
+        --
+        + {static} getInstance(): DatabaseConnection
+        + getConnection(): Connection
+        + executeQuery(sql: String): ResultSet
+        + executeUpdate(sql: String): int
+    }
+}
+
+' ==================== RELATIONSHIPS ====================
+
+' Controller dependencies
+MainController --> AppStateStore : uses
+MainController --> BoardService : uses
+MainController --> ColumnService : uses
+MainController --> TaskService : uses
+MainController --> RepeatService : uses
+
+BoardPaneController --> AppStateStore : binds to
+PlannerPaneController --> AppStateStore : binds to
+InboxPaneController --> AppStateStore : binds to
+BoardSwitcherController --> BoardService : uses
+LoginController --> AuthService : uses
+
+' AppStateStore composition
+AppStateStore *-- TaskService : owns
+AppStateStore *-- ColumnService : owns
+AppStateStore --> LayoutMode : uses
+AppStateStore --> CurrentView : uses
+
+' AppStateStore collections
+AppStateStore o-- Task : manages
+AppStateStore o-- Column : manages
+
+' Service to DAO
+TaskService --> TaskDAO : uses
+BoardService --> BoardDAO : uses
+ColumnService --> ColumnDAO : uses
+AuthService --> UserDAO : uses
+
+' DAO to Database
+TaskDAO --> DatabaseConnection : uses
+BoardDAO --> DatabaseConnection : uses
+ColumnDAO --> DatabaseConnection : uses
+UserDAO --> DatabaseConnection : uses
+
+' Model relationships
+Board "1" *-- "many" Column : contains
+Column "1" *-- "many" Task : contains
+Task --> RepeatType : has
+Task --> RepeatUnit : has
+Board --> User : owned by
+
+' RepeatService uses Task model
+RepeatService ..> Task : generates occurrences
+
+' Notes
+note right of AppStateStore
+  Singleton pattern
+  Central state store with
+  reactive JavaFX properties
+  and observable collections
+end note
+
+note right of RepeatService
+  Stateless service
+  Generates virtual task
+  occurrences for display
+  (not persisted)
+end note
+
+note bottom of MainController
+  Orchestrates all panes
+  Handles drag-and-drop
+  Builds planner grid
+  Manages layout modes
+end note
+
+@enduml

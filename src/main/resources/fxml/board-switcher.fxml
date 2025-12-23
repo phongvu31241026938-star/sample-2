@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<VBox xmlns="http://javafx.com/javafx"
+      xmlns:fx="http://javafx.com/fxml"
+      styleClass="board-switcher-overlay"
+      spacing="12"
+      prefWidth="400"
+      prefHeight="500">
+    <padding>
+        <Insets top="20" right="20" bottom="20" left="20"/>
+    </padding>
+    
+    <!-- Header -->
+    <HBox alignment="CENTER_LEFT" spacing="10">
+        <Label text="🔄 Switch Board" styleClass="switcher-title"/>
+        <Region HBox.hgrow="ALWAYS"/>
+        <Button text="✕" styleClass="close-button" onAction="#onCloseSwitcher"/>
+    </HBox>
+    
+    <Separator/>
+    
+    <!-- Search -->
+    <TextField fx:id="boardSearchField" 
+               promptText="Search boards..." 
+               styleClass="switcher-search"/>
+    
+    <!-- Boards List -->
+    <ListView fx:id="boardsListView" 
+              VBox.vgrow="ALWAYS"
+              styleClass="boards-list"/>
+    
+    <Separator/>
+    
+    <!-- Actions -->
+    <HBox alignment="CENTER_RIGHT" spacing="10">
+        <Button text="+ New Board" onAction="#onCreateNewBoard" styleClass="board-action-btn"/>
+        <Button text="Cancel" onAction="#onCloseSwitcher" styleClass="secondary"/>
+    </HBox>
+</VBox>
